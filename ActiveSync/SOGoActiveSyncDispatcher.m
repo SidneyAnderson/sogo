@@ -29,6 +29,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
 #include "SOGoActiveSyncDispatcher.h"
+#import "SOGoActiveSyncDispatcher+Find.h"
 
 #import <Foundation/NSAutoreleasePool.h>
 #import <Foundation/NSProcessInfo.h>
@@ -4411,6 +4412,15 @@ void handle_eas_terminate(int signum)
 
   // We make sure our cache table exists
   [self ensureFolderTableExists];
+
+  // Apple Mail searches with Find, whatever version we advertise. libwbxml 0.11.8
+  // doesn't know its code page, so the command reads and writes WBXML itself.
+  if ([cmdName caseInsensitiveCompare: @"Find"] == NSOrderedSame)
+    {
+      [theResponse setHeader: @"application/vnd.ms-sync.wbxml"  forKey: @"Content-Type"];
+      [self processFindWithData: [theRequest content]  inResponse: theResponse];
+      goto return_response;
+    }
 
   //
   // If the MS-ASProtocolVersion header is set to "12.1", the body of the SendMail request is
